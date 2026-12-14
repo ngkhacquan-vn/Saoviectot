@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng Sao Ngoan — Chấm Điểm &amp; Đổi Thưởng Gia Đình</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⭐</div>
+        <div>
+          <h1>Bảng Sao Ngoan</h1>
+          <p class="brand-sub">Chấm điểm việc tốt &amp; đổi giờ chơi iPad / TV</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="syncStatusBadge" class="sync-badge" title="Trạng thái đồng bộ máy chủ">🟢 Đã đồng bộ</span>
+        <button id="pinStatusBtn" class="btn btn-ghost btn-sm" type="button" title="Khóa phụ huynh">
+          <span id="pinStatusIcon">🔓</span>
+          <span id="pinStatusText">Phụ huynh</span>
+        </button>
+        <button id="openSettingsBtn" class="btn btn-secondary btn-sm" type="button">
+          ⚙️ Tùy chỉnh
+        </button>
+      </div>
+    </header>
+
+    <!-- Child Selector / Summary Cards -->
+    <section class="children-grid" id="childrenGrid" aria-label="Danh sách các con"></section>
+
+    <!-- Active Screen-Time Timers (supports multiple concurrent timers) -->
+    <section id="timersSection" class="timers-section hidden" aria-live="polite">
+      <div class="timers-header">
+        <span>⏱️ Đang đếm ngược giờ chơi (<strong id="activeTimersCount">0</strong>)</span>
+        <button id="stopAllTimersBtn" class="btn btn-sm btn-danger" type="button">Kết thúc tất cả</button>
+      </div>
+      <div id="timersList" class="timers-list"></div>
+    </section>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Chức năng chính">
+      <button class="tab active" data-tab="score" role="tab" aria-selected="true">✨ Chấm điểm</button>
+      <button class="tab" data-tab="rewards" role="tab" aria-selected="false">🎁 Đổi thưởng &amp; Giờ chơi</button>
+      <button class="tab" data-tab="milestones" role="tab" aria-selected="false">🏆 Mốc sao &amp; Huy hiệu</button>
+      <button class="tab" data-tab="history" role="tab" aria-selected="false">📜 Lịch sử &amp; Tuần</button>
+    </nav>
+
+    <!-- Tab Panels -->
+    <main class="main-content">
+      <!-- 1. Scoring Tab -->
+      <section id="tab-score" class="tab-panel active">
+        <div class="panel-header">
+          <div>
+            <h2>Chấm điểm cho <span id="activeChildNameInline" class="highlight-name"></span></h2>
+            <p class="muted">Chạm vào việc tốt để cộng sao hoặc việc chưa tốt để trừ sao.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="quickAddTaskBtn" class="btn btn-secondary btn-sm" type="button">+ Thêm việc mới</button>
+            <button id="customPointBtn" class="btn btn-ghost btn-sm" type="button">✏️ Nhập điểm lẻ</button>
+          </div>
+        </div>
+
+        <div class="score-columns">
+          <!-- Good Deeds -->
+          <div class="deed-section deed-good">
+            <div class="deed-section-title">
+              <h3>🌟 Việc tốt (+ Sao)</h3>
+              <span class="pill pill-green" id="goodCountPill">0 việc</span>
+            </div>
+            <div class="deed-grid" id="goodDeedsGrid"></div>
+          </div>
+
+          <!-- Bad Deeds -->
+          <div class="deed-section deed-bad">
+            <div class="deed-section-title">
+              <h3>⚠️ Việc chưa tốt (- Sao)</h3>
+              <span class="pill pill-red" id="badCountPill">0 việc</span>
+            </div>
+            <div class="deed-grid" id="badDeedsGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Rewards Tab -->
+      <section id="tab-rewards" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Đổi thưởng cho <span id="rewardChildName" class="highlight-name"></span></h2>
+            <p class="muted" id="exchangeRateInfo">Tỷ lệ quy đổi: 1 ⭐ = 5 phút iPad / TV</p>
+          </div>
+          <div class="panel-actions">
+            <button id="quickAddRewardBtn" class="btn btn-secondary btn-sm" type="button">+ Thêm phần thưởng</button>
+          </div>
+        </div>
+
+        <!-- Direct Screen Time Converter Card -->
+        <div class="converter-card">
+          <div class="converter-left">
+            <h3>📱 Đổi nhanh giờ chơi iPad / TV</h3>
+            <p class="muted">
+              Đang có <strong id="converterStars">0</strong> ⭐
+              (tối đa <strong id="converterMinutes">0</strong> phút).
+              Hôm nay đã dùng: <strong id="todayUsedMinutes">0</strong>/<span id="dailyCapMinutes">60</span> phút.
+            </p>
+          </div>
+          <div class="converter-buttons">
+            <button class="btn btn-primary btn-sm quick-redeem-time" data-mins="10" type="button">Đổi 10 phút</button>
+            <button class="btn btn-primary btn-sm quick-redeem-time" data-mins="15" type="button">Đổi 15 phút</button>
+            <button class="btn btn-primary btn-sm quick-redeem-time" data-mins="30" type="button">Đổi 30 phút</button>
+          </div>
+        </div>
+
+        <!-- Reward Catalog -->
+        <div class="rewards-grid" id="rewardsGrid"></div>
+      </section>
+
+      <!-- 3. Milestones Tab -->
+      <section id="tab-milestones" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Mốc sao tích lũy &amp; Huy hiệu</h2>
+            <p class="muted">Tổng sao tích lũy trọn đời giúp bé mở khóa danh hiệu ngay cả khi đã tiêu sao đổi iPad.</p>
+          </div>
+        </div>
+        <div id="milestonesContainer" class="milestones-list"></div>
+      </section>
+
+      <!-- 4. History Tab -->
+      <section id="tab-history" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Lịch sử &amp; Thống kê 7 ngày</h2>
+            <p class="muted">Theo dõi các việc con đã làm và phần thưởng đã đổi.</p>
+          </div>
+          <div class="panel-actions">
+            <select id="historyFilterSelect" class="select-input" aria-label="Lọc theo bé">
+              <option value="all">Tất cả các con</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="weeklySummary" class="weekly-summary"></div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast with Undo -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button id="toastUndoBtn" class="toast-undo hidden" type="button">Hoàn tác</button>
+  </div>
+
+  <!-- Modal: Add/Edit Task -->
+  <div id="taskModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal-backdrop" data-close="taskModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="taskModalTitle">Thêm việc mới</h3>
+        <button class="icon-close" data-close="taskModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="taskForm" class="form-stack">
+        <input type="hidden" id="taskIdInput" />
+        <label class="field">
+          <span>Loại việc</span>
+          <select id="taskTypeInput" class="input">
+            <option value="good">🌟 Việc tốt (+ Sao)</option>
+            <option value="bad">⚠️ Việc chưa tốt (- Sao)</option>
+          </select>
+        </label>
+        <div class="field-row">
+          <label class="field" style="flex: 0 0 90px;">
+            <span>Biểu tượng</span>
+            <input id="taskIconInput" class="input" type="text" maxlength="4" value="⭐" required />
+          </label>
+          <label class="field" style="flex: 1;">
+            <span>Tên việc</span>
+            <input id="taskTitleInput" class="input" type="text" placeholder="Ví dụ: Rửa bát sau bữa tối" required />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field" style="flex: 1;">
+            <span>Số sao (cộng hoặc trừ)</span>
+            <input id="taskPointsInput" class="input" type="number" min="1" max="50" value="3" required />
+          </label>
+          <label class="field" style="flex: 1;">
+            <span>Nhóm</span>
+            <select id="taskCategoryInput" class="input">
+              <option value="Việc nhà">Việc nhà</option>
+              <option value="Học tập">Học tập</option>
+              <option value="Tự lập">Tự lập</option>
+              <option value="Kỷ luật">Kỷ luật</option>
+            </select>
+          </label>
+        </div>
+        <label class="field" id="taskTargetField">
+          <span>Áp dụng cho</span>
+          <select id="taskTargetInput" class="input">
+            <option value="current">Chỉ bé đang chọn</option>
+            <option value="both">Tạo bản sao cho cả hai bé</option>
+          </select>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="deleteTaskBtn" class="btn btn-danger hidden">Xóa việc này</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="taskModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Reward -->
+  <div id="rewardModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
+    <div class="modal-backdrop" data-close="rewardModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="rewardModalTitle">Thêm phần thưởng</h3>
+        <button class="icon-close" data-close="rewardModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="rewardForm" class="form-stack">
+        <input type="hidden" id="rewardIdInput" />
+        <div class="field-row">
+          <label class="field" style="flex: 0 0 90px;">
+            <span>Biểu tượng</span>
+            <input id="rewardIconInput" class="input" type="text" maxlength="4" value="🎁" required />
+          </label>
+          <label class="field" style="flex: 1;">
+            <span>Tên phần thưởng</span>
+            <input id="rewardTitleInput" class="input" type="text" placeholder="Ví dụ: 20 phút chơi iPad" required />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field" style="flex: 1;">
+            <span>Số sao cần đổi</span>
+            <input id="rewardCostInput" class="input" type="number" min="1" max="500" value="5" required />
+          </label>
+          <label class="field" style="flex: 1;">
+            <span>Phút thiết bị (nếu là iPad/TV)</span>
+            <input id="rewardMinutesInput" class="input" type="number" min="0" max="240" value="0" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Mô tả ngắn</span>
+          <input id="rewardDescInput" class="input" type="text" placeholder="Ví dụ: Dùng sau khi học xong bài" />
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="deleteRewardBtn" class="btn btn-danger hidden">Xóa thưởng</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="rewardModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Custom Point Adjustment -->
+  <div id="customPointModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="customPointTitle">
+    <div class="modal-backdrop" data-close="customPointModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="customPointTitle">Chấm điểm tùy chỉnh</h3>
+        <button class="icon-close" data-close="customPointModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="customPointForm" class="form-stack">
+        <label class="field">
+          <span>Loại</span>
+          <select id="customPointType" class="input">
+            <option value="good">Cộng sao (+)</option>
+            <option value="bad">Trừ sao (-)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Số sao</span>
+          <input id="customPointAmount" class="input" type="number" min="1" max="100" value="2" required />
+        </label>
+        <label class="field">
+          <span>Lý do / Ghi chú</span>
+          <input id="customPointNote" class="input" type="text" placeholder="Ví dụ: Tự giác đọc sách 30 phút" required />
+        </label>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="customPointModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Xác nhận</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Settings -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">⚙️ Tùy chỉnh gia đình</h3>
+        <button class="icon-close" data-close="settingsModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="settingsForm" class="form-stack">
+        <div class="settings-section">
+          <h4>👧👦 Thông tin các con</h4>
+          <div id="childrenSettingsContainer" class="children-settings-grid"></div>
+        </div>
+
+        <div class="settings-section">
+          <h4>⏱️ Quy đổi giờ chơi iPad / TV</h4>
+          <div class="field-row">
+            <label class="field" style="flex: 1;">
+              <span>1 Sao (⭐) = bao nhiêu phút?</span>
+              <input id="settingMinsPerStar" class="input" type="number" min="1" max="30" value="5" required />
+            </label>
+            <label class="field" style="flex: 1;">
+              <span>Giới hạn phút chơi mỗi ngày</span>
+              <input id="settingDailyCap" class="input" type="number" min="10" max="300" value="60" required />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>📱 Mở trên iPad / Điện thoại (cùng Wi-Fi)</h4>
+          <p class="muted" style="font-size: 0.85rem; margin-bottom: 8px;">
+            Dữ liệu được lưu tập trung trên máy chủ này và tự động đồng bộ giữa máy tính và iPad.
+          </p>
+          <div id="lanUrlBox" class="lan-url-box">Đang kiểm tra địa chỉ mạng...</div>
+        </div>
+
+        <div class="settings-section">
+          <h4>🔒 Khóa phụ huynh (PIN 4 số)</h4>
+          <p class="muted" style="font-size: 0.85rem; margin-bottom: 8px;">
+            Để trống nếu không muốn khóa. Nếu đặt PIN, bé chỉ xem được sao chứ không tự bấm cộng điểm được.
+          </p>
+          <input id="settingPin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="Ví dụ: 1234 (hoặc để trống)" />
+        </div>
+
+        <div class="settings-section">
+          <h4>💾 Sao lưu &amp; Khôi phục dữ liệu</h4>
+          <div class="field-row">
+            <button type="button" id="exportDataBtn" class="btn btn-secondary btn-sm">⬇️ Tải file sao lưu (.json)</button>
+            <label class="btn btn-secondary btn-sm file-label">
+              ⬆️ Nhập file sao lưu
+              <input type="file" id="importDataInput" accept=".json" hidden />
+            </label>
+            <button type="button" id="resetDefaultBtn" class="btn btn-danger btn-sm">🔄 Khôi phục mặc định</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="settingsModal">Đóng</button>
+          <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: PIN Prompt -->
+  <div id="pinModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-backdrop" data-close="pinModal"></div>
+    <div class="modal-card" style="max-width: 360px;">
+      <div class="modal-header">
+        <h3 id="pinModalTitle">🔒 Nhập mã PIN phụ huynh</h3>
+        <button class="icon-close" data-close="pinModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="pinForm" class="form-stack">
+        <label class="field">
+          <span>Mã PIN (4 số)</span>
+          <input id="pinPromptInput" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" required />
+        </label>
+        <p id="pinErrorMsg" class="error-text hidden">Mã PIN chưa đúng, vui lòng thử lại.</p>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="pinModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Mở khóa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
