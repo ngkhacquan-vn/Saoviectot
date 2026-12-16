@@ -115,6 +115,7 @@
             <button class="btn btn-primary btn-sm quick-redeem-time" data-mins="10" type="button">Đổi 10 phút</button>
             <button class="btn btn-primary btn-sm quick-redeem-time" data-mins="15" type="button">Đổi 15 phút</button>
             <button class="btn btn-primary btn-sm quick-redeem-time" data-mins="30" type="button">Đổi 30 phút</button>
+            <button class="btn btn-primary btn-sm quick-redeem-time" data-mins="60" type="button">Đổi 1 tiếng</button>
           </div>
         </div>
 
@@ -128,6 +129,9 @@
           <div>
             <h2>Mốc sao tích lũy &amp; Huy hiệu</h2>
             <p class="muted">Tổng sao tích lũy trọn đời giúp bé mở khóa danh hiệu ngay cả khi đã tiêu sao đổi iPad.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="quickAddMilestoneBtn" class="btn btn-secondary btn-sm" type="button">+ Thêm mốc sao</button>
           </div>
         </div>
         <div id="milestonesContainer" class="milestones-list"></div>
@@ -151,6 +155,18 @@
         <div id="historyList" class="history-list"></div>
       </section>
     </main>
+  </div>
+
+  <!-- Spectacular Score Celebration / Warning Overlay -->
+  <div id="fxOverlay" class="fx-overlay hidden" aria-live="polite">
+    <div id="fxParticles" class="fx-particles"></div>
+    <div id="fxCard" class="fx-card">
+      <div id="fxRing" class="fx-ring"></div>
+      <div id="fxAvatar" class="fx-avatar"></div>
+      <div id="fxDelta" class="fx-delta">+3 ⭐</div>
+      <div id="fxCheer" class="fx-cheer">Tuyệt vời quá!</div>
+      <div id="fxTask" class="fx-task">🍽️ Rửa bát giúp bố mẹ</div>
+    </div>
   </div>
 
   <!-- Toast with Undo -->
@@ -305,7 +321,10 @@
       </div>
       <form id="settingsForm" class="form-stack">
         <div class="settings-section">
-          <h4>👧👦 Thông tin các con</h4>
+          <div class="settings-section-head">
+            <h4>👧👦 Thông tin các con &amp; Ảnh đại diện</h4>
+            <button type="button" id="addChildBtn" class="btn btn-secondary btn-sm">+ Thêm bé mới</button>
+          </div>
           <div id="childrenSettingsContainer" class="children-settings-grid"></div>
         </div>
 
@@ -340,8 +359,9 @@
         </div>
 
         <div class="settings-section">
-          <h4>💾 Sao lưu &amp; Khôi phục dữ liệu</h4>
+          <h4>💾 Sao lưu &amp; Đặt lại dữ liệu</h4>
           <div class="field-row">
+            <button type="button" id="resetScoresBtn" class="btn btn-secondary btn-sm">🧹 Reset điểm mẫu về 0</button>
             <button type="button" id="exportDataBtn" class="btn btn-secondary btn-sm">⬇️ Tải file sao lưu (.json)</button>
             <label class="btn btn-secondary btn-sm file-label">
               ⬆️ Nhập file sao lưu
@@ -355,6 +375,44 @@
           <div class="spacer"></div>
           <button type="button" class="btn btn-ghost" data-close="settingsModal">Đóng</button>
           <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Milestone -->
+  <div id="milestoneModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="milestoneModalTitle">
+    <div class="modal-backdrop" data-close="milestoneModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="milestoneModalTitle">Thêm mốc sao &amp; huy hiệu</h3>
+        <button class="icon-close" data-close="milestoneModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="milestoneForm" class="form-stack">
+        <input type="hidden" id="milestoneIdInput" />
+        <div class="field-row">
+          <label class="field" style="flex: 0 0 90px;">
+            <span>Biểu tượng</span>
+            <input id="milestoneIconInput" class="input" type="text" maxlength="4" value="🏅" required />
+          </label>
+          <label class="field" style="flex: 1;">
+            <span>Tên danh hiệu / huy hiệu</span>
+            <input id="milestoneTitleInput" class="input" type="text" placeholder="Ví dụ: Siêu Sao Gia Đình" required />
+          </label>
+        </div>
+        <label class="field">
+          <span>Số sao tích lũy cần đạt</span>
+          <input id="milestoneTargetInput" class="input" type="number" min="1" max="10000" value="100" required />
+        </label>
+        <label class="field">
+          <span>Phần thưởng khi đạt mốc</span>
+          <input id="milestoneRewardInput" class="input" type="text" placeholder="Ví dụ: Tự chọn 1 món quà cuối tuần" required />
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="deleteMilestoneBtn" class="btn btn-danger hidden">Xóa mốc này</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="milestoneModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lại</button>
         </div>
       </form>
     </div>

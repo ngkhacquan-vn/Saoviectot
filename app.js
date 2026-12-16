@@ -1,33 +1,38 @@
 (() => {
-  const STORAGE_KEY = 'bang_sao_ngoan_v2';
+  const STORAGE_KEY = 'bang_sao_ngoan_v3';
 
-  const BASE_TASKS = [
-    { type: 'good', icon: '🍽️', title: 'Rửa bát giúp bố mẹ', points: 3, category: 'Việc nhà' },
-    { type: 'good', icon: '📖', title: 'Học bài đầy đủ, tập trung', points: 3, category: 'Học tập' },
-    { type: 'good', icon: '⏰', title: 'Hoàn thành bài tập đúng giờ', points: 4, category: 'Học tập' },
-    { type: 'good', icon: '🧹', title: 'Sắp xếp nhà cửa gọn gàng', points: 3, category: 'Việc nhà' },
-    { type: 'good', icon: '👕', title: 'Sắp xếp quần áo gọn gàng', points: 2, category: 'Tự lập' },
-    { type: 'good', icon: '🎒', title: 'Chuẩn bị sách vở & quần áo ngày mai', points: 3, category: 'Tự lập' },
-    { type: 'good', icon: '🌟', title: 'Tự giác giúp đỡ việc khác', points: 4, category: 'Việc nhà' },
-
-    { type: 'bad', icon: '⏳', title: 'Làm bài tập trễ / chưa xong đúng giờ', points: 4, category: 'Học tập' },
-    { type: 'bad', icon: '🧸', title: 'Bày bừa, không dọn đồ sau khi chơi', points: 2, category: 'Kỷ luật' },
-    { type: 'bad', icon: '📱', title: 'Xem TV / iPad quá giờ quy định', points: 5, category: 'Kỷ luật' },
-    { type: 'bad', icon: '😠', title: 'Cãi lời / chưa lễ phép với người lớn', points: 3, category: 'Kỷ luật' },
+  const CHILD_PALETTE = [
+    { color: '#2563eb', softColor: '#eff6ff', avatar: '🚀' },
+    { color: '#db2777', softColor: '#fdf2f8', avatar: '🌸' },
+    { color: '#16a34a', softColor: '#f0fdf4', avatar: '🌟' },
+    { color: '#7c3aed', softColor: '#f5f3ff', avatar: '🦄' },
+    { color: '#d97706', softColor: '#fffbeb', avatar: '🦁' },
+    { color: '#0891b2', softColor: '#ecfeff', avatar: '🐬' },
   ];
 
+  const BASE_TASKS = [
+    { groupId: 'g_dishes', type: 'good', icon: '🍽️', title: 'Rửa bát giúp bố mẹ', points: 3, category: 'Việc nhà' },
+    { groupId: 'g_study', type: 'good', icon: '📖', title: 'Học bài đầy đủ, tập trung', points: 3, category: 'Học tập' },
+    { groupId: 'g_self', type: 'good', icon: '💡', title: 'Ý thức tự giác', points: 3, category: 'Tự lập' },
+    { groupId: 'g_prep', type: 'good', icon: '🎒', title: 'Chuẩn bị sách vở & quần áo ngày mai', points: 1, category: 'Tự lập' },
+    { groupId: 'g_help', type: 'good', icon: '🌟', title: 'Tự giác giúp đỡ việc khác', points: 3, category: 'Việc nhà' },
+
+    { groupId: 'b_late', type: 'bad', icon: '⏳', title: 'Làm bài tập trễ / chưa xong đúng giờ', points: 4, category: 'Học tập' },
+    { groupId: 'b_messy', type: 'bad', icon: '🧸', title: 'Bày bừa, không dọn đồ sau khi chơi', points: 2, category: 'Kỷ luật' },
+    { groupId: 'b_screen', type: 'bad', icon: '📱', title: 'Xem TV / iPad quá giờ quy định', points: 5, category: 'Kỷ luật' },
+    { groupId: 'b_disrespect', type: 'bad', icon: '😠', title: 'Cãi lời / chưa lễ phép với người lớn', points: 3, category: 'Kỷ luật' },
+  ];
+
+  function createTasksForChild(childId) {
+    return BASE_TASKS.map((tpl, idx) => ({
+      id: `t_${childId}_${idx + 1}_${Math.random().toString(36).slice(2, 5)}`,
+      childId,
+      ...tpl,
+    }));
+  }
+
   function createInitialTasks(children) {
-    const tasks = [];
-    children.forEach((child) => {
-      BASE_TASKS.forEach((tpl, idx) => {
-        tasks.push({
-          id: `t_${child.id}_${idx + 1}`,
-          childId: child.id,
-          ...tpl,
-        });
-      });
-    });
-    return tasks;
+    return children.flatMap((child) => createTasksForChild(child.id));
   }
 
   const DEFAULT_CHILDREN = [
@@ -36,6 +41,7 @@
       name: 'Bé Trai',
       grade: 'Lớp 2',
       avatar: '🚀',
+      avatarImage: '',
       color: '#2563eb',
       softColor: '#eff6ff',
       stars: 10,
@@ -46,11 +52,20 @@
       name: 'Bé Gái',
       grade: 'Lớp 5',
       avatar: '🌸',
+      avatarImage: '',
       color: '#db2777',
       softColor: '#fdf2f8',
       stars: 12,
       lifetimeStars: 12,
     },
+  ];
+
+  const DEFAULT_MILESTONES = [
+    { id: 'm1', icon: '🐝', title: 'Ong Chăm Chỉ', targetStars: 50, rewardNote: 'Khen thưởng đặc biệt + huy hiệu đầu tiên' },
+    { id: 'm2', icon: '🛡️', title: 'Hiệp Sĩ Gọn Gàng', targetStars: 150, rewardNote: 'Tự chọn 1 hoạt động cuối tuần (công viên / xem phim)' },
+    { id: 'm3', icon: '👑', title: 'Siêu Sao Gia Đình', targetStars: 300, rewardNote: 'Món quà lớn do bố mẹ & con cùng chọn' },
+    { id: 'm4', icon: '🏆', title: 'Thủ Lĩnh Tự Lập', targetStars: 500, rewardNote: 'Phần thưởng đặc biệt giữa kỳ' },
+    { id: 'm5', icon: '🚀', title: 'Huyền Thoại Tí Hon', targetStars: 1000, rewardNote: 'Danh hiệu cao nhất + chuyến đi chơi tự chọn' },
   ];
 
   const DEFAULT_STATE = {
@@ -70,12 +85,7 @@
       { id: 'r4', icon: '🎟️', title: 'Thẻ miễn 1 lần rửa bát', cost: 18, minutes: 0, desc: 'Đặc quyền nghỉ 1 lượt việc nhà.' },
       { id: 'r5', icon: '📚', title: 'Đi nhà sách chọn truyện / đồ chơi nhỏ', cost: 35, minutes: 0, desc: 'Phần thưởng lớn cho sự chăm chỉ.' },
     ],
-    milestones: [
-      { id: 'm1', icon: '🐝', title: 'Ong Chăm Chỉ', targetStars: 20, rewardNote: 'Khen thưởng đặc biệt + huy hiệu đầu tiên' },
-      { id: 'm2', icon: '🛡️', title: 'Hiệp Sĩ Gọn Gàng', targetStars: 50, rewardNote: 'Tự chọn 1 hoạt động cuối tuần (công viên / xem phim)' },
-      { id: 'm3', icon: '👑', title: 'Siêu Sao Gia Đình', targetStars: 100, rewardNote: 'Món quà lớn do bố mẹ & con cùng chọn' },
-      { id: 'm4', icon: '🏆', title: 'Thủ Lĩnh Tự Lập', targetStars: 200, rewardNote: 'Danh hiệu cao nhất của học kỳ' },
-    ],
+    milestones: DEFAULT_MILESTONES,
     activeTimers: [],
     history: [],
   };
@@ -86,6 +96,9 @@
   let lastUndoAction = null;
   let toastTimeout = null;
   let isSaving = false;
+
+  // Draft children list while editing in Settings modal
+  let settingsDraftChildren = [];
 
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -99,9 +112,21 @@
       settings: { ...base.settings, ...((raw && raw.settings) || {}) },
       activeTimers: Array.isArray(raw?.activeTimers) ? raw.activeTimers : [],
       history: Array.isArray(raw?.history) ? raw.history : [],
+      milestones: Array.isArray(raw?.milestones) && raw.milestones.length ? raw.milestones : clone(DEFAULT_MILESTONES),
     };
 
-    // Migrate legacy tasks that used target: 'all' | childId into per-child tasks
+    if (Array.isArray(merged.children)) {
+      merged.children = merged.children.map((c, idx) => {
+        const pal = CHILD_PALETTE[idx % CHILD_PALETTE.length];
+        return {
+          avatarImage: '',
+          color: pal.color,
+          softColor: pal.softColor,
+          ...c,
+        };
+      });
+    }
+
     if (Array.isArray(merged.tasks)) {
       const migrated = [];
       merged.tasks.forEach((t) => {
@@ -118,6 +143,7 @@
       merged.tasks = migrated;
     }
 
+    merged.milestones.sort((a, b) => (a.targetStars || 0) - (b.targetStars || 0));
     return merged;
   }
 
@@ -181,7 +207,6 @@
     return Array.from(document.querySelectorAll('.modal')).some((m) => !m.classList.contains('hidden'));
   }
 
-  // Poll server every 3s for changes made from other devices (e.g. iPad <-> PC)
   setInterval(async () => {
     if (isSaving || isAnyModalOpen()) return;
     try {
@@ -191,7 +216,6 @@
       if (data.exists && data.state && (data.state.updatedAt || 0) > (state.updatedAt || 0)) {
         const currentSelectedChild = state.activeChildId;
         state = normalizeState(data.state);
-        // Keep user's currently viewed child tab on this device if it still exists
         if (state.children.some((c) => c.id === currentSelectedChild)) {
           state.activeChildId = currentSelectedChild;
         }
@@ -206,6 +230,38 @@
 
   function getActiveChild() {
     return state.children.find((c) => c.id === state.activeChildId) || state.children[0];
+  }
+
+  function renderAvatarHtml(child, inline = false) {
+    if (child && child.avatarImage) {
+      const cls = inline ? ' class="avatar-inline-img"' : '';
+      return `<img src="${child.avatarImage}" alt="${escapeHtml(child.name)}"${cls} />`;
+    }
+    return escapeHtml(child?.avatar || '⭐');
+  }
+
+  function resizeAvatarFile(file, size = 160) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được ảnh.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('File ảnh không hợp lệ.'));
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   function todayKey(date = new Date()) {
@@ -227,7 +283,8 @@
   }
 
   function getCurrentBadge(lifetimeStars) {
-    const unlocked = state.milestones.filter((m) => lifetimeStars >= m.targetStars);
+    const sorted = [...state.milestones].sort((a, b) => a.targetStars - b.targetStars);
+    const unlocked = sorted.filter((m) => lifetimeStars >= m.targetStars);
     return unlocked.length ? unlocked[unlocked.length - 1] : { icon: '🌱', title: 'Mầm Non Ngoan' };
   }
 
@@ -317,7 +374,7 @@
       card.style.setProperty('--child-soft', child.softColor);
       card.innerHTML = `
         <div class="child-card-left">
-          <div class="child-avatar">${child.avatar}</div>
+          <div class="child-avatar">${renderAvatarHtml(child, false)}</div>
           <div>
             <p class="child-name">${escapeHtml(child.name)} <span style="font-weight:500;color:var(--muted);font-size:0.88rem;">(${escapeHtml(child.grade)})</span></p>
             <p class="child-meta">${badge.icon} ${escapeHtml(badge.title)} • Hôm nay: ${todayDelta >= 0 ? '+' : ''}${todayDelta} ⭐</p>
@@ -394,6 +451,132 @@
     });
   }
 
+  let fxHideTimer = null;
+  let fxRemoveTimer = null;
+
+  const GOOD_CHEERS = [
+    'Tuyệt vời quá! 🎉',
+    'Xuất sắc luôn! 🌟',
+    'Hoan hô bé ngoan! 👏',
+    'Siêu đỉnh luôn! 🚀',
+    'Bố mẹ rất tự hào! 💛',
+  ];
+
+  const BAD_CHEERS = [
+    'Ôi không! Cố gắng hơn nhé!',
+    'Nhắc nhở nhẹ nè!',
+    'Lần sau rút kinh nghiệm nha!',
+    'Chú ý hơn lần tới nhé!',
+  ];
+
+  function playScoreSound(isGood) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      const notes = isGood
+        ? [523.25, 659.25, 783.99, 1046.5] // C5 -> E5 -> G5 -> C6 fanfare
+        : [392.0, 369.99, 329.63, 261.63]; // Descending gentle trombone
+
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isGood ? 'triangle' : 'sawtooth';
+        const start = now + idx * (isGood ? 0.08 : 0.11);
+        const dur = idx === notes.length - 1 ? 0.42 : 0.14;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(isGood ? 0.16 : 0.08, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
+      });
+    } catch {
+      // Ignore if AudioContext is blocked
+    }
+  }
+
+  function hideScoreAnimation() {
+    const overlay = document.getElementById('fxOverlay');
+    if (!overlay || overlay.classList.contains('hidden')) return;
+    clearTimeout(fxHideTimer);
+    clearTimeout(fxRemoveTimer);
+    overlay.classList.add('fx-leaving');
+    fxRemoveTimer = setTimeout(() => {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('fx-leaving', 'fx-good', 'fx-bad');
+      document.getElementById('fxParticles').innerHTML = '';
+    }, 280);
+  }
+
+  document.getElementById('fxOverlay').addEventListener('click', hideScoreAnimation);
+
+  function showScoreAnimation(child, task, delta) {
+    const overlay = document.getElementById('fxOverlay');
+    const particlesEl = document.getElementById('fxParticles');
+    const avatarEl = document.getElementById('fxAvatar');
+    const deltaEl = document.getElementById('fxDelta');
+    const cheerEl = document.getElementById('fxCheer');
+    const taskEl = document.getElementById('fxTask');
+    const cardEl = document.getElementById('fxCard');
+    const ringEl = document.getElementById('fxRing');
+
+    clearTimeout(fxHideTimer);
+    clearTimeout(fxRemoveTimer);
+
+    const isGood = delta > 0;
+    const cheers = isGood ? GOOD_CHEERS : BAD_CHEERS;
+    const cheerText = cheers[Math.floor(Math.random() * cheers.length)];
+
+    overlay.classList.remove('hidden', 'fx-leaving', 'fx-good', 'fx-bad');
+    // Force reflow so CSS animations replay cleanly on rapid clicks
+    void overlay.offsetWidth;
+    overlay.classList.add(isGood ? 'fx-good' : 'fx-bad');
+
+    // Replay card & ring animations
+    cardEl.style.animation = 'none';
+    ringEl.style.animation = 'none';
+    void cardEl.offsetWidth;
+    cardEl.style.animation = '';
+    ringEl.style.animation = '';
+
+    avatarEl.innerHTML = renderAvatarHtml(child, false);
+    deltaEl.textContent = `${isGood ? '+' : ''}${delta} ⭐`;
+    cheerEl.textContent = `${child.name} — ${cheerText}`;
+    taskEl.textContent = `${task.icon} ${task.title}`;
+
+    // Spawn 38 animated particles
+    particlesEl.innerHTML = '';
+    const icons = isGood
+      ? ['⭐', '🌟', '✨', '🎉', '🎊', '💛', '🏆']
+      : ['⚡', '🌧️', '⚠️', '💔', '💨'];
+    const count = isGood ? 38 : 24;
+    for (let i = 0; i < count; i++) {
+      const span = document.createElement('span');
+      span.className = 'fx-particle';
+      span.textContent = icons[i % icons.length];
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = 140 + Math.random() * 240;
+      const tx = Math.round(Math.cos(angle) * dist);
+      const ty = Math.round(Math.sin(angle) * dist + (isGood ? -20 : 60));
+      const rot = Math.round((Math.random() - 0.5) * 540);
+      const size = Math.round(18 + Math.random() * 20);
+      const dur = (0.9 + Math.random() * 0.65).toFixed(2);
+      const delay = (Math.random() * 0.14).toFixed(2);
+      span.style.setProperty('--tx', `${tx}px`);
+      span.style.setProperty('--ty', `${ty}px`);
+      span.style.setProperty('--rot', `${rot}deg`);
+      span.style.setProperty('--size', `${size}px`);
+      span.style.setProperty('--dur', `${dur}s`);
+      span.style.setProperty('--delay', `${delay}s`);
+      particlesEl.appendChild(span);
+    }
+
+    playScoreSound(isGood);
+
+    fxHideTimer = setTimeout(hideScoreAnimation, 1850);
+  }
+
   function applyTaskScore(task) {
     const child = getActiveChild();
     const delta = task.type === 'good' ? task.points : -task.points;
@@ -419,8 +602,11 @@
     saveState();
     renderAll();
 
+    showScoreAnimation(child, task, delta);
+
     const sign = delta > 0 ? '+' : '';
-    showToast(`${child.avatar} ${child.name}: ${sign}${delta} ⭐ (${task.title})`, () => {
+    showToast(`${child.name}: ${sign}${delta} ⭐ (${task.title})`, () => {
+      hideScoreAnimation();
       child.stars = prevStars;
       child.lifetimeStars = prevLifetime;
       state.history = state.history.filter((h) => h.id !== entry.id);
@@ -444,7 +630,8 @@
     document.querySelectorAll('.quick-redeem-time').forEach((btn) => {
       const mins = Number(btn.dataset.mins);
       const starsNeeded = Math.ceil(mins / mps);
-      btn.textContent = `Đổi ${mins} phút (${starsNeeded} ⭐)`;
+      const label = mins === 60 ? '1 tiếng' : `${mins} phút`;
+      btn.textContent = `Đổi ${label} (${starsNeeded} ⭐)`;
       btn.disabled = child.stars < starsNeeded;
     });
 
@@ -539,11 +726,12 @@
     btn.addEventListener('click', () => {
       const mins = Number(btn.dataset.mins);
       const cost = Math.ceil(mins / state.settings.minutesPerStar);
+      const title = mins === 60 ? '1 tiếng iPad / TV' : `${mins} phút iPad / TV`;
       requireParent(() => {
         redeemReward({
           id: `quick_${mins}`,
           icon: '📱',
-          title: `${mins} phút iPad / TV`,
+          title,
           cost,
           minutes: mins,
         });
@@ -551,7 +739,7 @@
     });
   });
 
-  // Multi-timer management (stored in state.activeTimers and synced)
+  // Multi-timer management
   function addTimer(child, label, minutes) {
     const durationSec = minutes * 60;
     const timer = {
@@ -603,7 +791,7 @@
       card.dataset.timerId = timer.id;
       card.innerHTML = `
         <div class="timer-card-info">
-          <span class="timer-card-child">${child ? `${child.avatar} ${escapeHtml(child.name)}` : 'Bé'}</span>
+          <span class="timer-card-child">${child ? `${renderAvatarHtml(child, true)} ${escapeHtml(child.name)}` : 'Bé'}</span>
           <span class="timer-card-label">${escapeHtml(timer.label)}</span>
         </div>
         <div class="timer-controls">
@@ -645,7 +833,6 @@
     showToast('⏱️ Đã kết thúc tất cả đồng hồ giờ chơi.');
   });
 
-  // Tick all active timers every second
   setInterval(() => {
     if (!state.activeTimers || state.activeTimers.length === 0) return;
 
@@ -690,19 +877,25 @@
       osc.start();
       osc.stop(ctx.currentTime + 0.7);
     } catch {
-      // Ignore if AudioContext is blocked
+      // Ignore
     }
   }
 
-  // Milestones Tab
+  // Milestones Tab (customizable)
   function renderMilestonesTab() {
     const child = getActiveChild();
     const container = document.getElementById('milestonesContainer');
     container.innerHTML = '';
 
-    state.milestones.forEach((m) => {
+    const sorted = [...state.milestones].sort((a, b) => a.targetStars - b.targetStars);
+    if (sorted.length === 0) {
+      container.innerHTML = '<div class="empty-state">Chưa có mốc sao nào. Bấm "+ Thêm mốc sao" để tạo.</div>';
+      return;
+    }
+
+    sorted.forEach((m) => {
       const unlocked = child.lifetimeStars >= m.targetStars;
-      const pct = Math.min(100, Math.round((child.lifetimeStars / m.targetStars) * 100));
+      const pct = Math.min(100, Math.round((child.lifetimeStars / Math.max(1, m.targetStars)) * 100));
 
       const card = document.createElement('div');
       card.className = `milestone-card ${unlocked ? 'unlocked' : ''}`;
@@ -715,18 +908,84 @@
               <span class="muted" style="font-size:0.8rem;">Mốc ${m.targetStars} ⭐ tích lũy</span>
             </div>
           </div>
-          <span class="pill ${unlocked ? 'pill-green' : 'pill-red'}" style="${unlocked ? '' : 'background:var(--surface-soft);color:var(--muted);'}">
-            ${unlocked ? 'Đã đạt ✓' : `${child.lifetimeStars}/${m.targetStars} ⭐`}
-          </span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="pill ${unlocked ? 'pill-green' : 'pill-red'}" style="${unlocked ? '' : 'background:var(--surface-soft);color:var(--muted);'}">
+              ${unlocked ? 'Đã đạt ✓' : `${child.lifetimeStars}/${m.targetStars} ⭐`}
+            </span>
+            <button type="button" class="edit-icon-btn" title="Sửa mốc sao" aria-label="Sửa">✏️</button>
+          </div>
         </div>
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%"></div>
         </div>
         <p class="muted" style="font-size:0.83rem;margin:6px 0 0;">🎁 ${escapeHtml(m.rewardNote)}</p>
       `;
+
+      card.querySelector('.edit-icon-btn').addEventListener('click', () => {
+        requireParent(() => openMilestoneModal(m));
+      });
+
       container.appendChild(card);
     });
   }
+
+  function openMilestoneModal(milestone = null) {
+    const delBtn = document.getElementById('deleteMilestoneBtn');
+    if (milestone) {
+      document.getElementById('milestoneModalTitle').textContent = 'Chỉnh sửa mốc sao & huy hiệu';
+      document.getElementById('milestoneIdInput').value = milestone.id;
+      document.getElementById('milestoneIconInput').value = milestone.icon;
+      document.getElementById('milestoneTitleInput').value = milestone.title;
+      document.getElementById('milestoneTargetInput').value = milestone.targetStars;
+      document.getElementById('milestoneRewardInput').value = milestone.rewardNote || '';
+      delBtn.classList.remove('hidden');
+    } else {
+      document.getElementById('milestoneModalTitle').textContent = 'Thêm mốc sao & huy hiệu mới';
+      document.getElementById('milestoneIdInput').value = '';
+      document.getElementById('milestoneIconInput').value = '🏅';
+      document.getElementById('milestoneTitleInput').value = '';
+      document.getElementById('milestoneTargetInput').value = 200;
+      document.getElementById('milestoneRewardInput').value = '';
+      delBtn.classList.add('hidden');
+    }
+    openModal('milestoneModal');
+  }
+
+  document.getElementById('quickAddMilestoneBtn').addEventListener('click', () => {
+    requireParent(() => openMilestoneModal(null));
+  });
+
+  document.getElementById('milestoneForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('milestoneIdInput').value;
+    const payload = {
+      id: id || `m_${Date.now()}`,
+      icon: document.getElementById('milestoneIconInput').value.trim() || '🏅',
+      title: document.getElementById('milestoneTitleInput').value.trim(),
+      targetStars: Math.max(1, Number(document.getElementById('milestoneTargetInput').value) || 50),
+      rewardNote: document.getElementById('milestoneRewardInput').value.trim(),
+    };
+
+    if (id) {
+      state.milestones = state.milestones.map((m) => (m.id === id ? payload : m));
+    } else {
+      state.milestones.push(payload);
+    }
+    state.milestones.sort((a, b) => a.targetStars - b.targetStars);
+    saveState();
+    closeModal('milestoneModal');
+    renderAll();
+    showToast('Đã lưu mốc sao & huy hiệu.');
+  });
+
+  document.getElementById('deleteMilestoneBtn').addEventListener('click', () => {
+    const id = document.getElementById('milestoneIdInput').value;
+    state.milestones = state.milestones.filter((m) => m.id !== id);
+    saveState();
+    closeModal('milestoneModal');
+    renderAll();
+    showToast('Đã xóa mốc sao.');
+  });
 
   // History & Weekly Summary Tab
   function renderHistoryTab() {
@@ -736,10 +995,10 @@
     state.children.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = `${c.avatar} ${c.name} (${c.grade})`;
+      opt.textContent = `${c.name} (${c.grade})`;
       filterSelect.appendChild(opt);
     });
-    filterSelect.value = prevVal;
+    filterSelect.value = state.children.some((c) => c.id === prevVal) ? prevVal : 'all';
 
     const filterChildId = filterSelect.value;
     const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
@@ -793,7 +1052,7 @@
           <span style="font-size:20px;">${item.icon}</span>
           <div>
             <div style="font-weight:600;font-size:0.92rem;">${escapeHtml(item.title)}</div>
-            <div class="muted" style="font-size:0.78rem;">${child ? `${child.avatar} ${escapeHtml(child.name)}` : ''} • ${timeStr}</div>
+            <div class="muted" style="font-size:0.78rem;">${child ? `${renderAvatarHtml(child, true)} ${escapeHtml(child.name)}` : ''} • ${timeStr}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
@@ -845,32 +1104,49 @@
     el.addEventListener('click', () => closeModal(el.dataset.close));
   });
 
-  // Task Modal (per-child editing & creation)
+  // Task Modal
+  function isMatchingTaskGroup(task, orig) {
+    if (!orig) return false;
+    if (task.id === orig.id) return true;
+    if (orig.groupId && task.groupId && task.groupId === orig.groupId) return true;
+    return task.type === orig.type && task.title === orig.title;
+  }
+
   function openTaskModal(task = null) {
     const child = getActiveChild();
     const targetField = document.getElementById('taskTargetField');
     const delBtn = document.getElementById('deleteTaskBtn');
+    const targetSelect = document.getElementById('taskTargetInput');
+
+    targetField.classList.remove('hidden');
 
     if (task) {
-      document.getElementById('taskModalTitle').textContent = `Chỉnh sửa việc (${child.name})`;
+      targetSelect.innerHTML = `
+        <option value="all">Tất cả các bé (mặc định)</option>
+        <option value="current">Chỉ chỉnh riêng cho bé này (${escapeHtml(child.name)})</option>
+      `;
+      targetSelect.value = 'all';
+      document.getElementById('taskModalTitle').textContent = 'Chỉnh sửa việc';
       document.getElementById('taskIdInput').value = task.id;
       document.getElementById('taskTypeInput').value = task.type;
       document.getElementById('taskIconInput').value = task.icon;
       document.getElementById('taskTitleInput').value = task.title;
       document.getElementById('taskPointsInput').value = task.points;
       document.getElementById('taskCategoryInput').value = task.category;
-      targetField.classList.add('hidden');
       delBtn.classList.remove('hidden');
     } else {
-      document.getElementById('taskModalTitle').textContent = `Thêm việc mới (${child.name})`;
+      targetSelect.innerHTML = `
+        <option value="all">Tất cả các bé (mặc định)</option>
+        <option value="current">Chỉ thêm riêng cho bé này (${escapeHtml(child.name)})</option>
+      `;
+      targetSelect.value = 'all';
+      document.getElementById('taskModalTitle').textContent = 'Thêm việc mới';
       document.getElementById('taskIdInput').value = '';
       document.getElementById('taskTypeInput').value = 'good';
       document.getElementById('taskIconInput').value = '⭐';
       document.getElementById('taskTitleInput').value = '';
       document.getElementById('taskPointsInput').value = 3;
       document.getElementById('taskCategoryInput').value = 'Việc nhà';
-      document.getElementById('taskTargetInput').value = 'current';
-      targetField.classList.remove('hidden');
       delBtn.classList.add('hidden');
     }
     openModal('taskModal');
@@ -883,6 +1159,7 @@
   document.getElementById('taskForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const id = document.getElementById('taskIdInput').value;
+    const targetMode = document.getElementById('taskTargetInput').value;
     const baseData = {
       type: document.getElementById('taskTypeInput').value,
       icon: document.getElementById('taskIconInput').value.trim() || '⭐',
@@ -892,39 +1169,55 @@
     };
 
     if (id) {
-      state.tasks = state.tasks.map((t) => (t.id === id ? { ...t, ...baseData } : t));
-    } else {
-      const targetMode = document.getElementById('taskTargetInput').value;
-      if (targetMode === 'both') {
-        state.children.forEach((c) => {
-          state.tasks.unshift({
-            id: `t_${Date.now()}_${c.id}_${Math.random().toString(36).slice(2, 5)}`,
-            childId: c.id,
-            ...baseData,
-          });
-        });
+      const orig = state.tasks.find((t) => t.id === id);
+      if (targetMode === 'all' && orig) {
+        const sharedGroupId = orig.groupId || `grp_${Date.now()}`;
+        state.tasks = state.tasks.map((t) =>
+          isMatchingTaskGroup(t, orig) ? { ...t, ...baseData, groupId: sharedGroupId } : t
+        );
       } else {
-        const child = getActiveChild();
+        state.tasks = state.tasks.map((t) =>
+          t.id === id ? { ...t, ...baseData, groupId: null } : t
+        );
+      }
+    } else if (targetMode === 'all') {
+      const sharedGroupId = `grp_${Date.now()}`;
+      state.children.forEach((c) => {
         state.tasks.unshift({
-          id: `t_${Date.now()}_${child.id}`,
-          childId: child.id,
+          id: `t_${Date.now()}_${c.id}_${Math.random().toString(36).slice(2, 5)}`,
+          groupId: sharedGroupId,
+          childId: c.id,
           ...baseData,
         });
-      }
+      });
+    } else {
+      const child = getActiveChild();
+      state.tasks.unshift({
+        id: `t_${Date.now()}_${child.id}`,
+        groupId: null,
+        childId: child.id,
+        ...baseData,
+      });
     }
     saveState();
     closeModal('taskModal');
     renderAll();
-    showToast('Đã lưu danh sách việc.');
+    showToast(targetMode === 'all' ? 'Đã lưu cho tất cả các bé.' : `Đã lưu riêng cho ${getActiveChild().name}.`);
   });
 
   document.getElementById('deleteTaskBtn').addEventListener('click', () => {
     const id = document.getElementById('taskIdInput').value;
-    state.tasks = state.tasks.filter((t) => t.id !== id);
+    const targetMode = document.getElementById('taskTargetInput').value;
+    const orig = state.tasks.find((t) => t.id === id);
+    if (targetMode === 'all' && orig) {
+      state.tasks = state.tasks.filter((t) => !isMatchingTaskGroup(t, orig));
+    } else {
+      state.tasks = state.tasks.filter((t) => t.id !== id);
+    }
     saveState();
     closeModal('taskModal');
     renderAll();
-    showToast('Đã xóa việc.');
+    showToast(targetMode === 'all' ? 'Đã xóa việc ở tất cả các bé.' : `Đã xóa việc của ${getActiveChild().name}.`);
   });
 
   // Reward Modal
@@ -1010,7 +1303,110 @@
     });
   });
 
-  // Settings Modal + LAN URL lookup
+  // Settings Modal (with Add/Remove Child & Avatar Upload)
+  function syncDraftChildrenFromDOM() {
+    settingsDraftChildren.forEach((c) => {
+      const avatar = document.querySelector(`.child-avatar-in[data-id="${c.id}"]`)?.value.trim();
+      const name = document.querySelector(`.child-name-in[data-id="${c.id}"]`)?.value.trim();
+      const grade = document.querySelector(`.child-grade-in[data-id="${c.id}"]`)?.value.trim();
+      if (avatar !== undefined && avatar) c.avatar = avatar;
+      if (name !== undefined && name) c.name = name;
+      if (grade !== undefined) c.grade = grade;
+    });
+  }
+
+  function renderSettingsChildren() {
+    const container = document.getElementById('childrenSettingsContainer');
+    container.innerHTML = '';
+
+    settingsDraftChildren.forEach((c, idx) => {
+      const box = document.createElement('div');
+      box.className = 'child-setting-box';
+      box.innerHTML = `
+        <div class="child-setting-head">
+          <strong>Bé ${idx + 1}</strong>
+          ${
+            settingsDraftChildren.length > 1
+              ? `<button type="button" class="edit-icon-btn remove-child-btn" data-id="${c.id}" title="Xóa bé này">🗑️ Xóa</button>`
+              : ''
+          }
+        </div>
+        <div class="child-avatar-upload-row">
+          <div class="child-avatar-preview">${renderAvatarHtml(c, false)}</div>
+          <div class="child-avatar-actions">
+            <label class="btn btn-secondary btn-sm file-label">
+              📷 Tải ảnh
+              <input type="file" accept="image/*" class="child-avatar-file" data-id="${c.id}" hidden />
+            </label>
+            ${
+              c.avatarImage
+                ? `<button type="button" class="btn btn-ghost btn-sm clear-avatar-btn" data-id="${c.id}">Dùng icon</button>`
+                : ''
+            }
+          </div>
+        </div>
+        <div class="field-row">
+          <input class="input child-avatar-in" data-id="${c.id}" value="${escapeHtml(c.avatar)}" maxlength="4" style="width:64px;" title="Biểu tượng thay thế" />
+          <input class="input child-name-in" data-id="${c.id}" value="${escapeHtml(c.name)}" placeholder="Tên bé" style="flex:1;" required />
+        </div>
+        <input class="input child-grade-in" data-id="${c.id}" value="${escapeHtml(c.grade)}" placeholder="Lớp học / Tuổi" />
+      `;
+
+      const fileInput = box.querySelector('.child-avatar-file');
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          syncDraftChildrenFromDOM();
+          c.avatarImage = await resizeAvatarFile(file, 160);
+          renderSettingsChildren();
+        } catch (err) {
+          alert(err.message || 'Không thể tải ảnh đại diện.');
+        }
+      });
+
+      const clearBtn = box.querySelector('.clear-avatar-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          syncDraftChildrenFromDOM();
+          c.avatarImage = '';
+          renderSettingsChildren();
+        });
+      }
+
+      const removeBtn = box.querySelector('.remove-child-btn');
+      if (removeBtn) {
+        removeBtn.addEventListener('click', () => {
+          if (!confirm(`Xóa hồ sơ của "${c.name}"?`)) return;
+          syncDraftChildrenFromDOM();
+          settingsDraftChildren = settingsDraftChildren.filter((item) => item.id !== c.id);
+          renderSettingsChildren();
+        });
+      }
+
+      container.appendChild(box);
+    });
+  }
+
+  document.getElementById('addChildBtn').addEventListener('click', () => {
+    syncDraftChildrenFromDOM();
+    const idx = settingsDraftChildren.length;
+    const pal = CHILD_PALETTE[idx % CHILD_PALETTE.length];
+    settingsDraftChildren.push({
+      id: `child_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      name: `Bé ${idx + 1}`,
+      grade: 'Lớp 1',
+      avatar: pal.avatar,
+      avatarImage: '',
+      color: pal.color,
+      softColor: pal.softColor,
+      stars: 0,
+      lifetimeStars: 0,
+      _isNew: true,
+    });
+    renderSettingsChildren();
+  });
+
   async function loadLanUrls() {
     const box = document.getElementById('lanUrlBox');
     try {
@@ -1030,22 +1426,8 @@
 
   document.getElementById('openSettingsBtn').addEventListener('click', () => {
     requireParent(() => {
-      const container = document.getElementById('childrenSettingsContainer');
-      container.innerHTML = '';
-      state.children.forEach((c, idx) => {
-        const box = document.createElement('div');
-        box.className = 'child-setting-box';
-        box.innerHTML = `
-          <strong>Bé ${idx + 1}</strong>
-          <div class="field-row">
-            <input class="input child-avatar-in" data-id="${c.id}" value="${escapeHtml(c.avatar)}" maxlength="4" style="width:64px;" />
-            <input class="input child-name-in" data-id="${c.id}" value="${escapeHtml(c.name)}" placeholder="Tên bé" style="flex:1;" />
-          </div>
-          <input class="input child-grade-in" data-id="${c.id}" value="${escapeHtml(c.grade)}" placeholder="Lớp học" />
-        `;
-        container.appendChild(box);
-      });
-
+      settingsDraftChildren = clone(state.children);
+      renderSettingsChildren();
       document.getElementById('settingMinsPerStar').value = state.settings.minutesPerStar;
       document.getElementById('settingDailyCap').value = state.settings.dailyCapMinutes;
       document.getElementById('settingPin').value = state.settings.parentPin || '';
@@ -1056,14 +1438,23 @@
 
   document.getElementById('settingsForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    state.children.forEach((c) => {
-      const avatar = document.querySelector(`.child-avatar-in[data-id="${c.id}"]`)?.value.trim();
-      const name = document.querySelector(`.child-name-in[data-id="${c.id}"]`)?.value.trim();
-      const grade = document.querySelector(`.child-grade-in[data-id="${c.id}"]`)?.value.trim();
-      if (avatar) c.avatar = avatar;
-      if (name) c.name = name;
-      if (grade) c.grade = grade;
+    syncDraftChildrenFromDOM();
+
+    const validIds = new Set(settingsDraftChildren.map((c) => c.id));
+    settingsDraftChildren.forEach((c) => {
+      if (c._isNew) {
+        delete c._isNew;
+        state.tasks.push(...createTasksForChild(c.id));
+      }
     });
+
+    // Clean up tasks/timers for removed children
+    state.children = settingsDraftChildren;
+    state.tasks = state.tasks.filter((t) => validIds.has(t.childId));
+    state.activeTimers = state.activeTimers.filter((tm) => validIds.has(tm.childId));
+    if (!validIds.has(state.activeChildId) && state.children.length > 0) {
+      state.activeChildId = state.children[0].id;
+    }
 
     state.settings.minutesPerStar = Math.max(1, Number(document.getElementById('settingMinsPerStar').value) || 5);
     state.settings.dailyCapMinutes = Math.max(10, Number(document.getElementById('settingDailyCap').value) || 60);
@@ -1074,6 +1465,28 @@
     closeModal('settingsModal');
     renderAll();
     showToast('Đã lưu cài đặt gia đình.');
+  });
+
+  // Reset sample scores to 0 (keeps children, avatars, custom tasks, milestones, rewards)
+  document.getElementById('resetScoresBtn').addEventListener('click', () => {
+    if (!confirm('Đặt lại toàn bộ điểm sao, sao tích lũy, đồng hồ và lịch sử về 0? (Tên bé, ảnh đại diện, danh sách việc và phần thưởng vẫn được giữ nguyên.)')) {
+      return;
+    }
+    syncDraftChildrenFromDOM();
+    settingsDraftChildren.forEach((c) => {
+      c.stars = 0;
+      c.lifetimeStars = 0;
+    });
+    state.children.forEach((c) => {
+      c.stars = 0;
+      c.lifetimeStars = 0;
+    });
+    state.history = [];
+    state.activeTimers = [];
+    saveState();
+    closeModal('settingsModal');
+    renderAll();
+    showToast('🧹 Đã đặt lại toàn bộ điểm về 0.');
   });
 
   // Export / Import / Reset
@@ -1108,7 +1521,7 @@
   });
 
   document.getElementById('resetDefaultBtn').addEventListener('click', () => {
-    if (!confirm('Khôi phục toàn bộ về dữ liệu mặc định? Lịch sử hiện tại sẽ bị xóa.')) return;
+    if (!confirm('Khôi phục toàn bộ về dữ liệu mặc định? Mọi tùy chỉnh và lịch sử hiện tại sẽ bị xóa.')) return;
     state = clone(DEFAULT_STATE);
     isParentUnlocked = true;
     saveState();
