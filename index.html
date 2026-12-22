@@ -175,6 +175,7 @@
             <p class="muted">Tổng sao tích lũy trọn đời giúp bé mở khóa danh hiệu ngay cả khi đã tiêu sao đổi iPad.</p>
           </div>
           <div class="panel-actions">
+            <button id="adjustLifetimeStarsBtn" class="btn btn-ghost btn-sm" type="button">✏️ Điều chỉnh sao tích lũy</button>
             <button id="quickAddMilestoneBtn" class="btn btn-secondary btn-sm" type="button">+ Thêm mốc sao</button>
           </div>
         </div>
@@ -457,6 +458,33 @@
           <div class="spacer"></div>
           <button type="button" class="btn btn-ghost" data-close="milestoneModal">Hủy</button>
           <button type="submit" class="btn btn-primary">Lưu lại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Adjust Child Stars & Lifetime Stars -->
+  <div id="adjustStarsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adjustStarsTitle">
+    <div class="modal-backdrop" data-close="adjustStarsModal"></div>
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 id="adjustStarsTitle">✏️ Điều chỉnh số sao</h3>
+        <button class="icon-close" data-close="adjustStarsModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="adjustStarsForm" class="form-stack">
+        <p class="muted" id="adjustStarsChildInfo" style="margin:0;"></p>
+        <label class="field">
+          <span>Tổng sao đã tích lũy (dùng để mở mốc &amp; huy hiệu)</span>
+          <input id="adjustLifetimeInput" class="input" type="number" min="0" max="100000" required />
+        </label>
+        <label class="field">
+          <span>Số sao hiện có (dùng để đổi giờ chơi / quà)</span>
+          <input id="adjustCurrentStarsInput" class="input" type="number" min="0" max="100000" required />
+        </label>
+        <div class="modal-footer">
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="adjustStarsModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
         </div>
       </form>
     </div>

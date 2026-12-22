@@ -11,6 +11,8 @@
   ];
 
   const BASE_TASKS = [
+    { groupId: 'g_score10', type: 'good', icon: '💯', title: 'Đạt điểm 10 ở trường', points: 15, category: 'Học tập' },
+    { groupId: 'g_score9', type: 'good', icon: '🎯', title: 'Đạt điểm 9 ở trường', points: 10, category: 'Học tập' },
     { groupId: 'g_dishes', type: 'good', icon: '🍽️', title: 'Rửa bát giúp bố mẹ', points: 3, category: 'Việc nhà' },
     { groupId: 'g_study', type: 'good', icon: '📖', title: 'Học bài đầy đủ, tập trung', points: 3, category: 'Học tập' },
     { groupId: 'g_self', type: 'good', icon: '💡', title: 'Ý thức tự giác', points: 3, category: 'Tự lập' },
@@ -62,10 +64,17 @@
 
   const DEFAULT_MILESTONES = [
     { id: 'm1', icon: '🐝', title: 'Ong Chăm Chỉ', targetStars: 50, rewardNote: 'Khen thưởng đặc biệt + huy hiệu đầu tiên' },
-    { id: 'm2', icon: '🛡️', title: 'Hiệp Sĩ Gọn Gàng', targetStars: 150, rewardNote: 'Tự chọn 1 hoạt động cuối tuần (công viên / xem phim)' },
-    { id: 'm3', icon: '👑', title: 'Siêu Sao Gia Đình', targetStars: 300, rewardNote: 'Món quà lớn do bố mẹ & con cùng chọn' },
-    { id: 'm4', icon: '🏆', title: 'Thủ Lĩnh Tự Lập', targetStars: 500, rewardNote: 'Phần thưởng đặc biệt giữa kỳ' },
-    { id: 'm5', icon: '🚀', title: 'Huyền Thoại Tí Hon', targetStars: 1000, rewardNote: 'Danh hiệu cao nhất + chuyến đi chơi tự chọn' },
+    { id: 'm2', icon: '🌟', title: 'Ngôi Sao Khởi Đầu', targetStars: 100, rewardNote: 'Một ly trà sữa / kem hoặc món ăn vặt yêu thích' },
+    { id: 'm3', icon: '🛡️', title: 'Hiệp Sĩ Gọn Gàng', targetStars: 150, rewardNote: 'Tự chọn 1 hoạt động cuối tuần (công viên / xem phim)' },
+    { id: 'm4', icon: '🎖️', title: 'Chiến Binh Kỷ Luật', targetStars: 200, rewardNote: 'Thêm 30 phút vui chơi cuối tuần cùng gia đình' },
+    { id: 'm5', icon: '👑', title: 'Siêu Sao Gia Đình', targetStars: 300, rewardNote: 'Món quà nhỏ do bố mẹ & con cùng chọn' },
+    { id: 'm6', icon: '💎', title: 'Viên Ngọc Sáng Giá', targetStars: 400, rewardNote: 'Đi nhà sách chọn truyện / bộ đồ chơi sáng tạo' },
+    { id: 'm7', icon: '🏆', title: 'Thủ Lĩnh Tự Lập', targetStars: 500, rewardNote: 'Phần thưởng đặc biệt giữa kỳ' },
+    { id: 'm8', icon: '🦅', title: 'Đại Bàng Kiên Trì', targetStars: 750, rewardNote: 'Một buổi đi chơi khu vui chơi / rạp phim tự chọn' },
+    { id: 'm9', icon: '🚀', title: 'Huyền Thoại Tí Hon', targetStars: 1000, rewardNote: 'Món quà lớn mơ ước trong danh sách của bé' },
+    { id: 'm10', icon: '🌠', title: 'Nhà Thám Hiểm Vũ Trụ', targetStars: 1500, rewardNote: 'Chuyến dã ngoại cuối tuần theo ý thích của bé' },
+    { id: 'm11', icon: '🐉', title: 'Rồng Vàng Xuất Sắc', targetStars: 2000, rewardNote: 'Phần thưởng đặc biệt cuối học kỳ' },
+    { id: 'm12', icon: '🌈', title: 'Bậc Thầy Toàn Năng', targetStars: 3000, rewardNote: 'Danh hiệu cao nhất năm + phần thưởng siêu đặc biệt' },
   ];
 
   const DEFAULT_STATE = {
@@ -86,6 +95,7 @@
       { id: 'r5', icon: '📚', title: 'Đi nhà sách chọn truyện / đồ chơi nhỏ', cost: 35, minutes: 0, desc: 'Phần thưởng lớn cho sự chăm chỉ.' },
     ],
     milestones: DEFAULT_MILESTONES,
+    migrations: { v4_milestones_scores: true },
     activeTimers: [],
     history: [],
   };
@@ -113,6 +123,7 @@
       activeTimers: Array.isArray(raw?.activeTimers) ? raw.activeTimers : [],
       history: Array.isArray(raw?.history) ? raw.history : [],
       milestones: Array.isArray(raw?.milestones) && raw.milestones.length ? raw.milestones : clone(DEFAULT_MILESTONES),
+      migrations: { ...(raw?.migrations || {}) },
     };
 
     if (Array.isArray(merged.children)) {
@@ -141,6 +152,37 @@
         }
       });
       merged.tasks = migrated;
+    }
+
+    // One-time non-destructive upgrade for existing databases:
+    // Preserves all existing data while appending new milestones & score 9/10 tasks.
+    if (!merged.migrations.v4_milestones_scores) {
+      const existingTargets = new Set(merged.milestones.map((m) => Number(m.targetStars)));
+      DEFAULT_MILESTONES.forEach((m) => {
+        if (!existingTargets.has(m.targetStars)) {
+          merged.milestones.push({ ...m, id: `m_${m.targetStars}_${Math.random().toString(36).slice(2, 5)}` });
+          existingTargets.add(m.targetStars);
+        }
+      });
+
+      const scoreTemplates = BASE_TASKS.filter((t) => t.groupId === 'g_score10' || t.groupId === 'g_score9');
+      merged.children.forEach((child) => {
+        scoreTemplates.forEach((tpl) => {
+          const alreadyHas = merged.tasks.some(
+            (t) => t.childId === child.id && (t.groupId === tpl.groupId || t.title === tpl.title)
+          );
+          if (!alreadyHas) {
+            merged.tasks.unshift({
+              id: `t_${child.id}_${tpl.groupId}_${Math.random().toString(36).slice(2, 5)}`,
+              childId: child.id,
+              ...tpl,
+            });
+          }
+        });
+      });
+
+      merged.migrations.v4_milestones_scores = true;
+      merged._needsMigrationSave = true;
     }
 
     merged.milestones.sort((a, b) => (a.targetStars || 0) - (b.targetStars || 0));
@@ -210,10 +252,15 @@
       const data = await res.json();
       if (data.exists && data.state) {
         state = normalizeState(data.state);
+        const shouldSaveMigrated = Boolean(state._needsMigrationSave);
+        delete state._needsMigrationSave;
         localStorage.setItem(storageKeyForUser(), JSON.stringify(state));
         isParentUnlocked = !state.settings.parentPin;
         setSyncStatus('synced', '🟢 Đã đồng bộ');
         renderAll();
+        if (shouldSaveMigrated) {
+          await saveState();
+        }
       } else {
         state = clone(DEFAULT_STATE);
         isParentUnlocked = true;
@@ -979,6 +1026,40 @@
 
   document.getElementById('quickAddMilestoneBtn').addEventListener('click', () => {
     requireParent(() => openMilestoneModal(null));
+  });
+
+  // Adjust Lifetime Stars & Current Stars Modal
+  document.getElementById('adjustLifetimeStarsBtn').addEventListener('click', () => {
+    requireParent(() => {
+      const child = getActiveChild();
+      document.getElementById('adjustStarsChildInfo').textContent =
+        `Đang điều chỉnh cho: ${child.name} (${child.grade})`;
+      document.getElementById('adjustLifetimeInput').value = child.lifetimeStars;
+      document.getElementById('adjustCurrentStarsInput').value = child.stars;
+      openModal('adjustStarsModal');
+    });
+  });
+
+  document.getElementById('adjustStarsForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const child = getActiveChild();
+    const newLifetime = Math.max(0, Number(document.getElementById('adjustLifetimeInput').value) || 0);
+    const newCurrent = Math.max(0, Number(document.getElementById('adjustCurrentStarsInput').value) || 0);
+    const prevLifetime = child.lifetimeStars;
+    const prevCurrent = child.stars;
+
+    child.lifetimeStars = newLifetime;
+    child.stars = newCurrent;
+    saveState();
+    closeModal('adjustStarsModal');
+    renderAll();
+
+    showToast(`✏️ Đã cập nhật sao của ${child.name} (Tích lũy: ${newLifetime} ⭐, Hiện có: ${newCurrent} ⭐)`, () => {
+      child.lifetimeStars = prevLifetime;
+      child.stars = prevCurrent;
+      saveState();
+      renderAll();
+    });
   });
 
   document.getElementById('milestoneForm').addEventListener('submit', (e) => {
