@@ -149,7 +149,7 @@
 
   let currentUser = null;
   let authMode = 'login';
-  let googleInitialized = false;
+  const REMEMBER_EMAIL_KEY = 'bsn_remembered_email';
 
   function storageKeyForUser() {
     return currentUser ? `${STORAGE_KEY}_${currentUser.id}` : STORAGE_KEY;
@@ -1599,7 +1599,7 @@
       .replace(/"/g, '&quot;');
   }
 
-  // ===== Multi-User Authentication (Email/Password + Google Sign-In) =====
+  // ===== Multi-User Authentication (Email/Password + Remember Me) =====
   function renderUserPill() {
     const pill = document.getElementById('userPill');
     const avatarEl = document.getElementById('userAvatarEl');
@@ -1610,12 +1610,8 @@
     }
     pill.classList.remove('hidden');
     nameEl.textContent = currentUser.name || currentUser.email;
-    if (currentUser.picture) {
-      avatarEl.innerHTML = `<img src="${escapeHtml(currentUser.picture)}" alt="${escapeHtml(currentUser.name)}" referrerpolicy="no-referrer" />`;
-    } else {
-      const initial = (currentUser.name || currentUser.email || 'U').trim().charAt(0).toUpperCase();
-      avatarEl.textContent = initial;
-    }
+    const initial = (currentUser.name || currentUser.email || 'U').trim().charAt(0).toUpperCase();
+    avatarEl.textContent = initial;
   }
 
   function showAuthError(msg) {
@@ -1669,9 +1665,12 @@
 
     try {
       const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const email = document.getElementById('authEmailInput').value.trim();
+      const rememberMe = document.getElementById('authRememberInput').checked;
       const payload = {
-        email: document.getElementById('authEmailInput').value.trim(),
+        email,
         password: document.getElementById('authPasswordInput').value,
+        rememberMe,
       };
       if (authMode === 'register') {
         payload.name = document.getElementById('authNameInput').value.trim();
@@ -1687,6 +1686,11 @@
         showAuthError(data.error || 'Không thể đăng nhập. Vui lòng thử lại.');
         return;
       }
+      if (rememberMe) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+      } else {
+        localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      }
       await enterApp(data.user);
     } catch {
       showAuthError('Không thể kết nối máy chủ. Vui lòng thử lại.');
@@ -1696,74 +1700,15 @@
     }
   });
 
-  async function handleGoogleCredential(response) {
-    showAuthError('');
-    try {
-      const res = await fetch('/api/auth/google', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: response.credential }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        showAuthError(data.error || 'Đăng nhập Google thất bại.');
-        return;
-      }
-      await enterApp(data.user);
-    } catch {
-      showAuthError('Lỗi kết nối khi đăng nhập Google.');
-    }
-  }
-
-  async function initGoogleSignIn() {
-    if (googleInitialized) return;
-    const container = document.getElementById('googleBtnContainer');
-    const hint = document.getElementById('googleNotConfiguredHint');
-    try {
-      const res = await fetch('/api/auth/config', { cache: 'no-store' });
-      const data = await res.json();
-      const clientId = data.googleClientId;
-      if (!clientId) {
-        container.classList.add('hidden');
-        hint.classList.remove('hidden');
-        return;
-      }
-      container.classList.remove('hidden');
-      hint.classList.add('hidden');
-
-      const tryRender = (attempts = 0) => {
-        if (window.google?.accounts?.id) {
-          googleInitialized = true;
-          window.google.accounts.id.initialize({
-            client_id: clientId,
-            callback: handleGoogleCredential,
-          });
-          container.innerHTML = '';
-          window.google.accounts.id.renderButton(container, {
-            theme: 'outline',
-            size: 'large',
-            shape: 'pill',
-            text: 'continue_with',
-            width: 340,
-            locale: 'vi',
-          });
-        } else if (attempts < 25) {
-          setTimeout(() => tryRender(attempts + 1), 200);
-        }
-      };
-      tryRender();
-    } catch {
-      container.classList.add('hidden');
-    }
-  }
-
   function showAuthScreen() {
     currentUser = null;
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('authScreen').classList.remove('hidden');
+    const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+    if (savedEmail && !document.getElementById('authEmailInput').value) {
+      document.getElementById('authEmailInput').value = savedEmail;
+    }
     renderUserPill();
-    initGoogleSignIn();
   }
 
   async function enterApp(user) {
@@ -1782,9 +1727,6 @@
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } catch {
       // Ignore
-    }
-    if (window.google?.accounts?.id) {
-      window.google.accounts.id.disableAutoSelect();
     }
     document.getElementById('authPasswordInput').value = '';
     showAuthScreen();

@@ -1259,46 +1259,23 @@ body {
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
-.google-signin-section {
+.remember-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 8px;
-}
-
-.google-btn-container {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  min-height: 44px;
-}
-
-.google-hint {
-  margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.86rem;
+  font-weight: 500;
   color: var(--muted);
-  text-align: center;
-  background: var(--surface-soft);
-  padding: 8px 10px;
-  border-radius: 10px;
-  width: 100%;
+  cursor: pointer;
+  user-select: none;
+  margin-top: 2px;
 }
 
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 16px 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
+.remember-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 
 .user-pill {

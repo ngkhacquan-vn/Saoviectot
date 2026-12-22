@@ -24,10 +24,10 @@ DATA_DIR = BASE_DIR / "data"
 STATES_DIR = DATA_DIR / "states"
 USERS_FILE = DATA_DIR / "users.json"
 PORT = int(os.environ.get("PORT", "8765"))
-GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 AUTH_SECRET = os.environ.get("AUTH_SECRET", "dev_local_secret_change_me")
 SESSION_COOKIE = "bsn_session"
-SESSION_MAX_AGE = 60 * 60 * 24 * 30
+REMEMBER_MAX_AGE = 60 * 60 * 24 * 30
+SHORT_SESSION_AGE = 60 * 60 * 12
 STATE_LOCK = threading.Lock()
 
 
@@ -59,14 +59,14 @@ def b64url_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + padding)
 
 
-def sign_session(user: dict) -> str:
+def sign_session(user: dict, remember_me: bool = True) -> str:
+    ttl = REMEMBER_MAX_AGE if remember_me else SHORT_SESSION_AGE
     payload = {
         "id": user["id"],
         "name": user["name"],
         "email": user["email"],
-        "picture": user.get("picture", ""),
-        "provider": user.get("provider", "email"),
-        "exp": int(time.time()) + SESSION_MAX_AGE,
+        "provider": "email",
+        "exp": int(time.time()) + ttl,
     }
     encoded = b64url_encode(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
     sig = b64url_encode(
@@ -163,19 +163,18 @@ class AppHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def session_cookie_header(self, user: dict) -> str:
-        token = urllib.parse.quote(sign_session(user), safe="")
-        return f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_MAX_AGE}"
+    def session_cookie_header(self, user: dict, remember_me: bool = True) -> str:
+        token = urllib.parse.quote(sign_session(user, remember_me), safe="")
+        base = f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax"
+        if remember_me:
+            return f"{base}; Max-Age={REMEMBER_MAX_AGE}"
+        return base
 
     def clear_cookie_header(self) -> str:
         return f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
 
     def do_GET(self):
         parsed = urlparse(self.path)
-
-        if parsed.path == "/api/auth/config":
-            self.send_json({"googleClientId": GOOGLE_CLIENT_ID})
-            return
 
         if parsed.path == "/api/auth/me":
             user = self.get_session_user()
@@ -245,10 +244,11 @@ class AppHandler(SimpleHTTPRequestHandler):
                     users[email] = user
                     save_users(users)
 
-                public_user = {k: user[k] for k in ("id", "name", "email", "picture", "provider")}
+                remember_me = body.get("rememberMe", True) is not False
+                public_user = {k: user[k] for k in ("id", "name", "email", "provider")}
                 self.send_json(
                     {"ok": True, "user": public_user},
-                    extra_headers={"Set-Cookie": self.session_cookie_header(public_user)},
+                    extra_headers={"Set-Cookie": self.session_cookie_header(public_user, remember_me)},
                 )
             except Exception as exc:
                 self.send_json({"error": str(exc)}, status=400)
@@ -259,47 +259,20 @@ class AppHandler(SimpleHTTPRequestHandler):
                 body = self.read_json_body()
                 email = str(body.get("email", "")).strip().lower()
                 password = str(body.get("password", ""))
+                remember_me = body.get("rememberMe", True) is not False
                 with STATE_LOCK:
                     users = load_users()
                     user = users.get(email)
                 if not user or not verify_password(password, user.get("passwordHash", "")):
                     self.send_json({"error": "Email hoặc mật khẩu chưa chính xác."}, status=401)
                     return
-                public_user = {k: user.get(k, "") for k in ("id", "name", "email", "picture", "provider")}
+                public_user = {k: user.get(k, "") for k in ("id", "name", "email", "provider")}
                 self.send_json(
                     {"ok": True, "user": public_user},
-                    extra_headers={"Set-Cookie": self.session_cookie_header(public_user)},
+                    extra_headers={"Set-Cookie": self.session_cookie_header(public_user, remember_me)},
                 )
             except Exception as exc:
                 self.send_json({"error": str(exc)}, status=400)
-            return
-
-        if parsed.path == "/api/auth/google":
-            if not GOOGLE_CLIENT_ID:
-                self.send_json({"error": "Chưa cấu hình GOOGLE_CLIENT_ID."}, status=503)
-                return
-            try:
-                body = self.read_json_body()
-                credential = str(body.get("credential", ""))
-                url = f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(credential)}"
-                with urllib.request.urlopen(url, timeout=8) as resp:
-                    info = json.loads(resp.read().decode("utf-8"))
-                if info.get("aud") != GOOGLE_CLIENT_ID:
-                    self.send_json({"error": "Token Google không khớp ứng dụng."}, status=401)
-                    return
-                public_user = {
-                    "id": f"google_{info['sub']}",
-                    "name": info.get("name") or info["email"].split("@")[0],
-                    "email": info["email"],
-                    "picture": info.get("picture", ""),
-                    "provider": "google",
-                }
-                self.send_json(
-                    {"ok": True, "user": public_user},
-                    extra_headers={"Set-Cookie": self.session_cookie_header(public_user)},
-                )
-            except Exception as exc:
-                self.send_json({"error": str(exc)}, status=401)
             return
 
         if parsed.path == "/api/auth/logout":

@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <!-- Modern Multi-User Auth Screen -->
@@ -25,16 +24,6 @@
         <button id="authTabRegister" class="auth-tab" type="button" data-mode="register">Tạo tài khoản mới</button>
       </div>
 
-      <!-- Google Sign-In Container -->
-      <div id="googleSignInSection" class="google-signin-section">
-        <div id="googleBtnContainer" class="google-btn-container"></div>
-        <p id="googleNotConfiguredHint" class="google-hint hidden">
-          💡 Muốn bật nút <strong>Đăng nhập bằng Google</strong>, hãy thêm biến <code>GOOGLE_CLIENT_ID</code> trên Vercel (xem hướng dẫn trong README).
-        </p>
-      </div>
-
-      <div class="auth-divider"><span>hoặc dùng Email</span></div>
-
       <form id="authForm" class="form-stack">
         <label class="field hidden" id="authNameField">
           <span>Tên gia đình / Tên phụ huynh</span>
@@ -47,6 +36,10 @@
         <label class="field">
           <span>Mật khẩu</span>
           <input id="authPasswordInput" class="input" type="password" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password" minlength="6" required />
+        </label>
+        <label class="remember-row">
+          <input id="authRememberInput" type="checkbox" checked />
+          <span>Ghi nhớ đăng nhập trên thiết bị này</span>
         </label>
         <p id="authErrorMsg" class="error-text hidden"></p>
         <button id="authSubmitBtn" class="btn btn-primary" type="submit" style="width:100%;padding:12px;">
