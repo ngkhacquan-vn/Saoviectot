@@ -30,10 +30,10 @@ export default async function handler(req, res) {
       id: user.id,
       name: user.name,
       email: user.email,
-      picture: user.picture || '',
-      provider: user.provider || 'email',
+      provider: 'email',
     };
-    setSessionCookie(res, publicUser);
+    const rememberMe = body.rememberMe !== false;
+    setSessionCookie(res, publicUser, rememberMe);
     return res.status(200).json({ ok: true, user: publicUser });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Lỗi đăng nhập.' });
