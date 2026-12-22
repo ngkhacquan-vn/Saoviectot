@@ -147,9 +147,17 @@
     return merged;
   }
 
+  let currentUser = null;
+  let authMode = 'login';
+  let googleInitialized = false;
+
+  function storageKeyForUser() {
+    return currentUser ? `${STORAGE_KEY}_${currentUser.id}` : STORAGE_KEY;
+  }
+
   function loadLocalCache() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKeyForUser());
       if (!raw) return clone(DEFAULT_STATE);
       return normalizeState(JSON.parse(raw));
     } catch {
@@ -165,16 +173,22 @@
   }
 
   async function saveState() {
+    if (!currentUser) return;
     state.updatedAt = Date.now();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(storageKeyForUser(), JSON.stringify(state));
     isSaving = true;
     setSyncStatus('saving', '🟡 Đang đồng bộ...');
     try {
       const res = await fetch('/api/state', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state }),
       });
+      if (res.status === 401) {
+        showAuthScreen();
+        return;
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       setSyncStatus('synced', '🟢 Đã đồng bộ');
     } catch {
@@ -185,17 +199,25 @@
   }
 
   async function initFromServer() {
+    if (!currentUser) return;
     try {
-      const res = await fetch('/api/state', { cache: 'no-store' });
+      const res = await fetch('/api/state', { cache: 'no-store', credentials: 'same-origin' });
+      if (res.status === 401) {
+        showAuthScreen();
+        return;
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (data.exists && data.state) {
         state = normalizeState(data.state);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(storageKeyForUser(), JSON.stringify(state));
         isParentUnlocked = !state.settings.parentPin;
         setSyncStatus('synced', '🟢 Đã đồng bộ');
         renderAll();
       } else {
+        state = clone(DEFAULT_STATE);
+        isParentUnlocked = true;
+        renderAll();
         await saveState();
       }
     } catch {
@@ -208,9 +230,13 @@
   }
 
   setInterval(async () => {
-    if (isSaving || isAnyModalOpen()) return;
+    if (!currentUser || isSaving || isAnyModalOpen()) return;
     try {
-      const res = await fetch('/api/state', { cache: 'no-store' });
+      const res = await fetch('/api/state', { cache: 'no-store', credentials: 'same-origin' });
+      if (res.status === 401) {
+        showAuthScreen();
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
       if (data.exists && data.state && (data.state.updatedAt || 0) > (state.updatedAt || 0)) {
@@ -219,7 +245,7 @@
         if (state.children.some((c) => c.id === currentSelectedChild)) {
           state.activeChildId = currentSelectedChild;
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(storageKeyForUser(), JSON.stringify(state));
         setSyncStatus('synced', '🟢 Đã đồng bộ');
         renderAll();
       }
@@ -1573,6 +1599,210 @@
       .replace(/"/g, '&quot;');
   }
 
-  renderAll();
-  initFromServer();
+  // ===== Multi-User Authentication (Email/Password + Google Sign-In) =====
+  function renderUserPill() {
+    const pill = document.getElementById('userPill');
+    const avatarEl = document.getElementById('userAvatarEl');
+    const nameEl = document.getElementById('userNameEl');
+    if (!currentUser) {
+      pill.classList.add('hidden');
+      return;
+    }
+    pill.classList.remove('hidden');
+    nameEl.textContent = currentUser.name || currentUser.email;
+    if (currentUser.picture) {
+      avatarEl.innerHTML = `<img src="${escapeHtml(currentUser.picture)}" alt="${escapeHtml(currentUser.name)}" referrerpolicy="no-referrer" />`;
+    } else {
+      const initial = (currentUser.name || currentUser.email || 'U').trim().charAt(0).toUpperCase();
+      avatarEl.textContent = initial;
+    }
+  }
+
+  function showAuthError(msg) {
+    const el = document.getElementById('authErrorMsg');
+    if (!msg) {
+      el.textContent = '';
+      el.classList.add('hidden');
+      return;
+    }
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    showAuthError('');
+    const loginTab = document.getElementById('authTabLogin');
+    const regTab = document.getElementById('authTabRegister');
+    const nameField = document.getElementById('authNameField');
+    const nameInput = document.getElementById('authNameInput');
+    const passInput = document.getElementById('authPasswordInput');
+    const submitBtn = document.getElementById('authSubmitBtn');
+
+    if (mode === 'register') {
+      loginTab.classList.remove('active');
+      regTab.classList.add('active');
+      nameField.classList.remove('hidden');
+      nameInput.required = true;
+      passInput.autocomplete = 'new-password';
+      submitBtn.textContent = 'Tạo tài khoản & Bắt đầu';
+    } else {
+      regTab.classList.remove('active');
+      loginTab.classList.add('active');
+      nameField.classList.add('hidden');
+      nameInput.required = false;
+      passInput.autocomplete = 'current-password';
+      submitBtn.textContent = 'Đăng nhập';
+    }
+  }
+
+  document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('authTabRegister').addEventListener('click', () => setAuthMode('register'));
+
+  document.getElementById('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAuthError('');
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const prevLabel = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang xử lý...';
+
+    try {
+      const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const payload = {
+        email: document.getElementById('authEmailInput').value.trim(),
+        password: document.getElementById('authPasswordInput').value,
+      };
+      if (authMode === 'register') {
+        payload.name = document.getElementById('authNameInput').value.trim();
+      }
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showAuthError(data.error || 'Không thể đăng nhập. Vui lòng thử lại.');
+        return;
+      }
+      await enterApp(data.user);
+    } catch {
+      showAuthError('Không thể kết nối máy chủ. Vui lòng thử lại.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevLabel;
+    }
+  });
+
+  async function handleGoogleCredential(response) {
+    showAuthError('');
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: response.credential }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showAuthError(data.error || 'Đăng nhập Google thất bại.');
+        return;
+      }
+      await enterApp(data.user);
+    } catch {
+      showAuthError('Lỗi kết nối khi đăng nhập Google.');
+    }
+  }
+
+  async function initGoogleSignIn() {
+    if (googleInitialized) return;
+    const container = document.getElementById('googleBtnContainer');
+    const hint = document.getElementById('googleNotConfiguredHint');
+    try {
+      const res = await fetch('/api/auth/config', { cache: 'no-store' });
+      const data = await res.json();
+      const clientId = data.googleClientId;
+      if (!clientId) {
+        container.classList.add('hidden');
+        hint.classList.remove('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+      hint.classList.add('hidden');
+
+      const tryRender = (attempts = 0) => {
+        if (window.google?.accounts?.id) {
+          googleInitialized = true;
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCredential,
+          });
+          container.innerHTML = '';
+          window.google.accounts.id.renderButton(container, {
+            theme: 'outline',
+            size: 'large',
+            shape: 'pill',
+            text: 'continue_with',
+            width: 340,
+            locale: 'vi',
+          });
+        } else if (attempts < 25) {
+          setTimeout(() => tryRender(attempts + 1), 200);
+        }
+      };
+      tryRender();
+    } catch {
+      container.classList.add('hidden');
+    }
+  }
+
+  function showAuthScreen() {
+    currentUser = null;
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('hidden');
+    renderUserPill();
+    initGoogleSignIn();
+  }
+
+  async function enterApp(user) {
+    currentUser = user;
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    renderUserPill();
+    state = loadLocalCache();
+    isParentUnlocked = !state.settings.parentPin;
+    renderAll();
+    await initFromServer();
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {
+      // Ignore
+    }
+    if (window.google?.accounts?.id) {
+      window.google.accounts.id.disableAutoSelect();
+    }
+    document.getElementById('authPasswordInput').value = '';
+    showAuthScreen();
+  });
+
+  async function bootstrap() {
+    try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store', credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.authenticated && data.user) {
+        await enterApp(data.user);
+        return;
+      }
+    } catch {
+      // Fall through to auth screen
+    }
+    showAuthScreen();
+  }
+
+  bootstrap();
 })();

@@ -8,9 +8,55 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Modern Multi-User Auth Screen -->
+  <section id="authScreen" class="auth-screen hidden" aria-label="Đăng nhập">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon" aria-hidden="true">⭐</div>
+        <h1>Bảng Sao Ngoan</h1>
+        <p class="brand-sub">Đăng nhập để quản lý &amp; đồng bộ dữ liệu gia đình trên mọi thiết bị</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="authTabLogin" class="auth-tab active" type="button" data-mode="login">Đăng nhập</button>
+        <button id="authTabRegister" class="auth-tab" type="button" data-mode="register">Tạo tài khoản mới</button>
+      </div>
+
+      <!-- Google Sign-In Container -->
+      <div id="googleSignInSection" class="google-signin-section">
+        <div id="googleBtnContainer" class="google-btn-container"></div>
+        <p id="googleNotConfiguredHint" class="google-hint hidden">
+          💡 Muốn bật nút <strong>Đăng nhập bằng Google</strong>, hãy thêm biến <code>GOOGLE_CLIENT_ID</code> trên Vercel (xem hướng dẫn trong README).
+        </p>
+      </div>
+
+      <div class="auth-divider"><span>hoặc dùng Email</span></div>
+
+      <form id="authForm" class="form-stack">
+        <label class="field hidden" id="authNameField">
+          <span>Tên gia đình / Tên phụ huynh</span>
+          <input id="authNameInput" class="input" type="text" placeholder="Ví dụ: Gia đình anh Quân" autocomplete="name" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input id="authEmailInput" class="input" type="email" placeholder="ban@example.com" autocomplete="email" required />
+        </label>
+        <label class="field">
+          <span>Mật khẩu</span>
+          <input id="authPasswordInput" class="input" type="password" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password" minlength="6" required />
+        </label>
+        <p id="authErrorMsg" class="error-text hidden"></p>
+        <button id="authSubmitBtn" class="btn btn-primary" type="submit" style="width:100%;padding:12px;">
+          Đăng nhập
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
     <!-- Header -->
     <header class="topbar">
       <div class="brand">
@@ -23,6 +69,11 @@
 
       <div class="topbar-actions">
         <span id="syncStatusBadge" class="sync-badge" title="Trạng thái đồng bộ máy chủ">🟢 Đã đồng bộ</span>
+        <div id="userPill" class="user-pill hidden">
+          <span id="userAvatarEl" class="user-pill-avatar">👤</span>
+          <span id="userNameEl" class="user-pill-name"></span>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button" title="Đăng xuất">Đăng xuất</button>
+        </div>
         <button id="pinStatusBtn" class="btn btn-ghost btn-sm" type="button" title="Khóa phụ huynh">
           <span id="pinStatusIcon">🔓</span>
           <span id="pinStatusText">Phụ huynh</span>
