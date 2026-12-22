@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 
 export const SESSION_COOKIE = 'bsn_session';
-const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const REMEMBER_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const SHORT_SESSION_AGE = 60 * 60 * 12; // 12 hours (browser session cookie)
 
 export function getRedisConfig() {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -58,14 +59,14 @@ function base64UrlDecode(input) {
   return Buffer.from(input, 'base64url').toString('utf8');
 }
 
-export function signSession(user) {
+export function signSession(user, rememberMe = true) {
+  const ttl = rememberMe ? REMEMBER_MAX_AGE : SHORT_SESSION_AGE;
   const payload = {
     id: user.id,
     name: user.name,
     email: user.email,
-    picture: user.picture || '',
-    provider: user.provider || 'email',
-    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE,
+    provider: 'email',
+    exp: Math.floor(Date.now() / 1000) + ttl,
   };
   const encoded = base64UrlEncode(JSON.stringify(payload));
   const sig = crypto
@@ -114,16 +115,16 @@ export function getSessionUser(req) {
   return verifySessionToken(cookies[SESSION_COOKIE]);
 }
 
-export function setSessionCookie(res, user) {
-  const token = signSession(user);
+export function setSessionCookie(res, user, rememberMe = true) {
+  const token = signSession(user, rememberMe);
   const isProd = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
   const parts = [
     `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    `Max-Age=${SESSION_MAX_AGE}`,
   ];
+  if (rememberMe) parts.push(`Max-Age=${REMEMBER_MAX_AGE}`);
   if (isProd) parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
 }
